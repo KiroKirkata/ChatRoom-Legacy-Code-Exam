@@ -91,7 +91,7 @@ namespace ChatRoom.Services
                 ChatUserId = ownerId,
             });
 
-            await this.dbContext.ChatRooms.AddAsync(room);
+            this.dbContext.ChatRooms.Add(room);
             await this.dbContext.SaveChangesAsync();
 
             return room.Id;

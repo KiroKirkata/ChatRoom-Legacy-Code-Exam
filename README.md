@@ -63,7 +63,7 @@ All five projects now target `net10.0`.
 | Package | Before | After |
 | --- | --- | --- |
 | Microsoft.EntityFrameworkCore | 6.0.11 | 10.0.16 |
-| Microsoft.EntityFrameworkCore.SqlServer | 6.0.11 | 10.0.16 |
+| Microsoft.EntityFrameworkCore.SqlServer | 6.0.11 | 10.0.16 (WebApp only; removed from ChatRoom.Data, which never used it) |
 | Microsoft.EntityFrameworkCore.InMemory | **7.0.0** (mismatched) | 10.0.16 |
 | Microsoft.EntityFrameworkCore.Tools | 6.0.11 | 10.0.16 |
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 6.0.11 | 10.0.16 |
@@ -151,12 +151,13 @@ Adapted APIs and configuration:
   - not the owner: 401
   - already a member, not a member, or removing the owner: redirect back with an
     error message
+- A POST with an invalid model (for example a missing room id) returns 400.
 - Invalid requests never modify membership data.
 
 ## Tests (`ChatRoom.Tests`, NUnit)
 
 Every test inherits `UnitTestsBase` and gets a fresh, isolated `TestDb`
-(EF Core InMemory). The suite has 24 tests. Persisted changes are asserted through
+(EF Core InMemory). The suite has 34 tests. Persisted changes are asserted through
 a separate `DbContext`, not the context under test. The tests cover:
 
 - room details, lookup, membership, creation, deletion (with cascade) and editing
@@ -165,6 +166,11 @@ a separate `DbContext`, not the context under test. The tests cover:
 - candidate lists for adding and removing users
 - successful add and remove, duplicate adds, invalid room or user, removing a
   non-member or the owner, and non-owners trying to manage another user's room
+- controllers (`ChatRoomControllerTests`), using the real services and a signed-in
+  test user: non-owners get 401 on AddUser/RemoveUser (GET and POST), Edit and
+  Delete; a tampered room id is rejected; non-members cannot view a room or post in
+  it; success redirects to the updated member list; duplicates redirect back with
+  an error; an invalid room or user returns 404
 
 `TestDb` changes: it is created with `await TestDb.CreateAsync()` instead of a
 constructor that blocked on `UserManager.CreateAsync(...).Wait()`. Database names

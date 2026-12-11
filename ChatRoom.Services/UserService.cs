@@ -94,7 +94,7 @@ namespace ChatRoom.Services
                 ChatRoomId = chatRoomId,
                 ChatUserId = userId,
             };
-            await this.dbContext.ChatRoomsUsers.AddAsync(membership);
+            this.dbContext.ChatRoomsUsers.Add(membership);
 
             try
             {
@@ -102,9 +102,18 @@ namespace ChatRoom.Services
             }
             catch (DbUpdateException)
             {
-                // A concurrent request added the same membership first (composite key violation).
                 this.dbContext.Entry(membership).State = EntityState.Detached;
-                return MembershipResult.AlreadyMember;
+
+                // A concurrent request may have added the same membership first (composite key
+                // violation). Only that case is reported as a duplicate; anything else is rethrown.
+                bool addedConcurrently = await this.dbContext.ChatRoomsUsers
+                    .AnyAsync(cu => cu.ChatRoomId == chatRoomId && cu.ChatUserId == userId);
+                if (addedConcurrently)
+                {
+                    return MembershipResult.AlreadyMember;
+                }
+
+                throw;
             }
 
             return MembershipResult.Success;

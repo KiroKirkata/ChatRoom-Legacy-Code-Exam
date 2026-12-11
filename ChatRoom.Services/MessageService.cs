@@ -38,7 +38,7 @@ namespace ChatRoom.Services
                 OwnerId = ownerId,
             };
 
-            await this.dbContext.Messages.AddAsync(message);
+            this.dbContext.Messages.Add(message);
             await this.dbContext.SaveChangesAsync();
 
             return true;

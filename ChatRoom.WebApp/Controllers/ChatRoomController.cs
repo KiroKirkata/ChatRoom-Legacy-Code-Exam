@@ -38,6 +38,10 @@ namespace ChatRoom.WebApp.Controllers
             }
 
             ChatRoomViewModel model = await this.chatService.GetChatDetailsAsync(id, currentUserId);
+            if (model == null)
+            {
+                return this.NotFound();
+            }
 
             return this.View(model);
         }
@@ -94,7 +98,10 @@ namespace ChatRoom.WebApp.Controllers
                 return this.Unauthorized();
             }
 
-            await this.chatService.DeleteChatRoomAsync(room.Id);
+            if (!await this.chatService.DeleteChatRoomAsync(room.Id))
+            {
+                return this.NotFound();
+            }
 
             return this.RedirectToAction("Index", "Home");
         }
@@ -140,7 +147,10 @@ namespace ChatRoom.WebApp.Controllers
                 return this.View(model);
             }
 
-            await this.chatService.EditChatRoomAsync(id, model);
+            if (!await this.chatService.EditChatRoomAsync(id, model))
+            {
+                return this.NotFound();
+            }
 
             return this.RedirectToAction("Index", "Home");
         }
@@ -155,6 +165,10 @@ namespace ChatRoom.WebApp.Controllers
             }
 
             UserFormModel model = await this.userService.GetUsersToAddAsync(chatRoomId);
+            if (model == null)
+            {
+                return this.NotFound();
+            }
 
             return this.View(model);
         }
@@ -162,6 +176,11 @@ namespace ChatRoom.WebApp.Controllers
         [HttpPost]
         public async Task<IActionResult> AddUser(string userId, UserFormModel model)
         {
+            if (!this.ModelState.IsValid)
+            {
+                return this.BadRequest(this.ModelState);
+            }
+
             MembershipResult result = await this.userService
                 .AddUserToRoomAsync(model.Id, userId, this.User.Id());
 
@@ -178,6 +197,10 @@ namespace ChatRoom.WebApp.Controllers
             }
 
             UserFormModel model = await this.userService.GetUsersToRemoveAsync(chatRoomId);
+            if (model == null)
+            {
+                return this.NotFound();
+            }
 
             return this.View(model);
         }
@@ -185,6 +208,11 @@ namespace ChatRoom.WebApp.Controllers
         [HttpPost]
         public async Task<IActionResult> RemoveUser(string userId, UserFormModel model)
         {
+            if (!this.ModelState.IsValid)
+            {
+                return this.BadRequest(this.ModelState);
+            }
+
             MembershipResult result = await this.userService
                 .RemoveUserFromRoomAsync(model.Id, userId, this.User.Id());
 
