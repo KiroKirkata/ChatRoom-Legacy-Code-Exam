@@ -1,5 +1,8 @@
-﻿using ChatRoom.Data;
+using ChatRoom.Data;
+using ChatRoom.Services;
+using ChatRoom.Services.Contracts;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,10 +28,26 @@ builder.Services
 
 // Add services to the container
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Reject cross-site forged POST requests (all forms render an antiforgery token).
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+// Service layer
+builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IHomeService, HomeService>();
+builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 var app = builder.Build();
+
+// Create the database (with its seed data) once at startup instead of in every DbContext constructor.
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await dbContext.Database.EnsureCreatedAsync();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -55,7 +74,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapRazorPages();
 
-app.Run();
+await app.RunAsync();
 
 namespace ChatRoom.WebApp
 {

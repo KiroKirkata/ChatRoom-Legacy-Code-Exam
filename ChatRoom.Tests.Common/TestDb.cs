@@ -1,86 +1,99 @@
-﻿using System;
+using System;
+using System.Threading.Tasks;
 
 using ChatRoom.Data;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ChatRoom.Tests.Common
 {
+    /// <summary>
+    /// An isolated, seeded EF Core InMemory database. Create it with <see cref="CreateAsync"/>.
+    /// </summary>
     public class TestDb
     {
-        private string uniqueDbName;
+        private readonly string uniqueDbName;
 
-        public TestDb()
+        private TestDb()
         {
-            this.uniqueDbName = $"ChatRoom-TestDb-{DateTime.Now.Ticks}";
-            this.SeedDatabase();
+            // A GUID guarantees a separate database per instance; timestamps can collide
+            // when tests are created in quick succession.
+            this.uniqueDbName = $"ChatRoom-TestDb-{Guid.NewGuid()}";
         }
 
-        public ChatUser GuestUser { get; private set; }
+        public ChatUser GuestUser { get; private set; } = null!;
 
-        public ChatUser GuestUserTwo { get; private set; }
+        public ChatUser GuestUserTwo { get; private set; } = null!;
 
-        public ChatUser UserMaria { get; private set; }
+        public ChatUser UserMaria { get; private set; } = null!;
 
-        public Data.ChatRoom LondonChatRoom { get; private set; }
+        public Data.ChatRoom LondonChatRoom { get; private set; } = null!;
 
-        public Data.ChatRoom UniChatRoom { get; private set; }
+        public Data.ChatRoom UniChatRoom { get; private set; } = null!;
+
+        /// <summary>Creates a new isolated database and seeds it without blocking on async calls.</summary>
+        public static async Task<TestDb> CreateAsync()
+        {
+            TestDb testDb = new TestDb();
+            await testDb.SeedDatabaseAsync();
+
+            return testDb;
+        }
 
         public ApplicationDbContext CreateDbContext()
         {
             var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
-            
-            optionsBuilder.UseInMemoryDatabase(uniqueDbName);
+
+            optionsBuilder.UseInMemoryDatabase(this.uniqueDbName);
 
             return new ApplicationDbContext(optionsBuilder.Options, false);
         }
 
-        private void SeedDatabase()
+        private async Task SeedDatabaseAsync()
         {
-            ApplicationDbContext dbContext = this.CreateDbContext();
-            UserStore<ChatUser> userStore = new UserStore<ChatUser>(dbContext);
-            PasswordHasher<ChatUser> hasher = new PasswordHasher<ChatUser>();
-            UpperInvariantLookupNormalizer normalizer = new UpperInvariantLookupNormalizer();
-            UserManager<ChatUser> userManager = new UserManager<ChatUser>(
-                userStore, null, hasher, null, null, normalizer, null, null, null);
+            await using ApplicationDbContext dbContext = this.CreateDbContext();
+            await dbContext.Database.EnsureCreatedAsync();
+
+            using UserStore<ChatUser> userStore = new UserStore<ChatUser>(dbContext);
+            using UserManager<ChatUser> userManager = new UserManager<ChatUser>(
+                userStore,
+                null!,
+                new PasswordHasher<ChatUser>(),
+                null!,
+                null!,
+                new UpperInvariantLookupNormalizer(),
+                new IdentityErrorDescriber(),
+                null!,
+                NullLogger<UserManager<ChatUser>>.Instance);
+
+            string suffix = DateTime.Now.Ticks.ToString().Substring(10);
 
             // Create GuestUser
             this.GuestUser = new ChatUser
             {
-                UserName = $"guest{DateTime.Now.Ticks.ToString().Substring(10)}",
-                NormalizedUserName = $"guest{DateTime.Now.Ticks.ToString().Substring(10)}",
+                UserName = $"guest{suffix}",
                 Email = "guest@mail.com",
-                NormalizedEmail = "guest@mail.com",
             };
-            userManager
-                .CreateAsync(this.GuestUser, this.GuestUser.UserName)
-                .Wait();
+            await CreateUserAsync(userManager, this.GuestUser);
 
             // Create GuestUserTwo
             this.GuestUserTwo = new ChatUser
             {
-                UserName = $"guestTwo{DateTime.Now.Ticks.ToString().Substring(10)}",
-                NormalizedUserName = $"guesttwo{DateTime.Now.Ticks.ToString().Substring(10)}",
+                UserName = $"guestTwo{suffix}",
                 Email = "guestTwo@mail.com",
-                NormalizedEmail = "guesttwo@mail.com",
             };
-            userManager
-                .CreateAsync(this.GuestUserTwo, this.GuestUserTwo.UserName)
-                .Wait();
+            await CreateUserAsync(userManager, this.GuestUserTwo);
 
-            // Create UserMaria
+            // Create UserMaria (not a member of any room)
             this.UserMaria = new ChatUser
             {
-                UserName = $"Maria{DateTime.Now.Ticks.ToString().Substring(10)}",
-                NormalizedUserName = $"maria{DateTime.Now.Ticks.ToString().Substring(10)}",
+                UserName = $"Maria{suffix}",
                 Email = "maria@mail.com",
-                NormalizedEmail = "maria@mail.com",
             };
-            userManager
-                .CreateAsync(this.UserMaria, this.UserMaria.UserName)
-                .Wait();
+            await CreateUserAsync(userManager, this.UserMaria);
 
             // GuestUser has LondonChatRoom
             this.LondonChatRoom = new Data.ChatRoom
@@ -121,7 +134,16 @@ namespace ChatRoom.Tests.Common
                 ChatUserId = this.GuestUserTwo.Id,
             });
 
-            dbContext.SaveChanges();
+            await dbContext.SaveChangesAsync();
+        }
+
+        private static async Task CreateUserAsync(UserManager<ChatUser> userManager, ChatUser user)
+        {
+            IdentityResult result = await userManager.CreateAsync(user, user.UserName!);
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException($"Seeding test user '{user.UserName}' failed.");
+            }
         }
     }
 }

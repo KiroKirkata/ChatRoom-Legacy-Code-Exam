@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
-	<ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ChatRoom.Data\ChatRoom.Data.csproj" />
   </ItemGroup>
 

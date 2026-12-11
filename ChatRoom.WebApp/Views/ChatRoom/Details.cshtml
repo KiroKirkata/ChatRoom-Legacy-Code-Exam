@@ -1,4 +1,4 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using ChatRoom.WebApp.Claims
 @using Microsoft.AspNetCore.Mvc.TagHelpers
 @model ChatRoomViewModel
@@ -89,6 +89,6 @@
 @section Scripts {
 	<script>
 		var messageBody = document.querySelector('#messageBox');
-		messageBody.scrollTop = messageBody.scrollHeight - messageBody.clientHeight;
+		if (messageBody) messageBody.scrollTop = messageBody.scrollHeight - messageBody.clientHeight;
 	</script>
 }
