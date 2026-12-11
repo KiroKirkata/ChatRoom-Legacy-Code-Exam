@@ -22,7 +22,7 @@ namespace ChatRoom.Tests
         }
 
         [Test]
-        public async Task Test_GetUserChatRooms_ReturnsCorrectChatRooms()
+        public async Task Test_GetUserRooms_ReturnsCorrectChatRooms()
         {
             // Arrange: a room Maria owns but GuestUser is not a member of
             Data.ChatRoom mariaRoom = new Data.ChatRoom { Name = "Maria Only", OwnerId = this.testDb.UserMaria.Id };
@@ -50,7 +50,7 @@ namespace ChatRoom.Tests
         }
 
         [Test]
-        public async Task Test_GetUserChatRooms_UserWithoutRooms_ReturnsEmpty()
+        public async Task Test_GetUserRooms_UserWithoutRooms_ReturnsEmpty()
         {
             HomeViewModel result = await this.homeService.GetUserChatRoomsAsync(this.testDb.UserMaria.Id);
 

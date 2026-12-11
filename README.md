@@ -54,7 +54,13 @@ dotnet test ChatRoom.sln
 dotnet run --project ChatRoom.WebApp
 ```
 
-The launch profile serves `https://localhost:13369` and `http://localhost:13370`.
+The launch profile runs in the `Development` environment and serves
+`https://localhost:13369` and `http://localhost:13370`. For HTTPS, trust the
+ASP.NET Core development certificate once:
+
+```text
+dotnet dev-certs https --trust
+```
 
 ## Framework upgrade (.NET 6 → .NET 10 LTS)
 
@@ -91,6 +97,12 @@ Removed obsolete or conflicting dependencies:
 
 Adapted APIs and configuration:
 
+- The Identity pages' `_ValidationScriptsPartial` pointed at
+  `~/Identity/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.js`.
+  The Identity UI 10 package moved that file under `dist/`, so after the upgrade it
+  returned 404 and the Login/Register pages lost client-side validation. The partial
+  now uses the application's own copies in `wwwroot/lib`, which also removes the
+  dependency on an external CDN.
 - `TrustServerCertificate=True` was added to the LocalDB connection string, because
   Microsoft.Data.SqlClient now encrypts connections by default.
 - `EnsureCreated()` was moved out of the `ApplicationDbContext` constructor into an
