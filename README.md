@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| **Student** | _&lt;your name&gt;_ |
-| **Class** | _&lt;your class&gt;_ |
+| **Student** | Kiril Lambovsky |
+| **Class** | 12B |
 | **Starter repository** | <https://github.com/Nik-Sun/ChatRoom-Legacy-Code-Exam> |
 
 ChatRoom is an ASP.NET Core MVC application with registration, login, chat rooms,
